@@ -23,14 +23,6 @@ jobs:
             target: aarch64-unknown-linux-gnu
             asset: decruft-aarch64-unknown-linux-gnu
             bin: decruft
-          - os: macos-15
-            target: aarch64-apple-darwin
-            asset: decruft-aarch64-apple-darwin
-            bin: decruft
-          - os: macos-15
-            target: x86_64-apple-darwin
-            asset: decruft-x86_64-apple-darwin
-            bin: decruft
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             asset: decruft-x86_64-pc-windows-msvc.exe
@@ -53,8 +45,28 @@ jobs:
           name: ${{ matrix.asset }}
           path: dist/${{ matrix.asset }}
 
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build macOS release binaries
+        shell: bash
+        run: |
+          mkdir -p dist
+          cargo build --release --locked --target aarch64-apple-darwin -p decruft
+          cp target/aarch64-apple-darwin/release/decruft dist/decruft-aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin -p decruft
+          cp target/x86_64-apple-darwin/release/decruft dist/decruft-x86_64-apple-darwin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decruft-macos
+          path: dist/decruft-*
+
   publish:
-    needs: build
+    needs: [build, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
