@@ -46,20 +46,20 @@ jobs:
           path: dist/${{ matrix.asset }}
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - name: Build macOS release binaries
-        shell: bash
+      - name: Cross-compile macOS release binaries (arm64 + x86_64)
         run: |
           mkdir -p dist
-          cargo build --release --locked --target aarch64-apple-darwin -p decruft
-          cp target/aarch64-apple-darwin/release/decruft dist/decruft-aarch64-apple-darwin
-          cargo build --release --locked --target x86_64-apple-darwin -p decruft
-          cp target/x86_64-apple-darwin/release/decruft dist/decruft-x86_64-apple-darwin
+          docker run --rm -v "$PWD":/io -w /io ghcr.io/rust-cross/cargo-zigbuild bash -euxo pipefail -c '
+            cargo zigbuild --release --locked --target aarch64-apple-darwin -p decruft
+            cp target/aarch64-apple-darwin/release/decruft dist/decruft-aarch64-apple-darwin
+            cargo zigbuild --release --locked --target x86_64-apple-darwin -p decruft
+            cp target/x86_64-apple-darwin/release/decruft dist/decruft-x86_64-apple-darwin
+            chmod 0755 dist/decruft-*
+          '
+          file dist/decruft-*
       - uses: actions/upload-artifact@v4
         with:
           name: decruft-macos
